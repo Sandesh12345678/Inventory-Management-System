@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ product.name }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CATALOG</p><h1>Delete product</h1></div></div>
+<section class="panel form-panel"><p>Delete <strong>{{ product.name }}</strong> ({{ product.sku }}) and its movement history? This cannot be undone.</p><form method="post" class="form-actions">{% csrf_token %}<button class="button button-danger" type="submit">Delete product</button><a class="button button-outline" href="{% url 'product_detail' product.pk %}">Cancel</a></form></section>
+{% endblock %}

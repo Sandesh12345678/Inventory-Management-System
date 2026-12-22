@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Stockroom{% endblock %} · Stockroom</title>
+    <link rel="stylesheet" href="{% static 'inventory.css' %}">
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">S</span> Stockroom</a>
+        <p class="nav-label">WORKSPACE</p>
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Overview</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}" href="{% url 'product_list' %}">Inventory</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'movement_list' %}active{% endif %}" href="{% url 'movement_list' %}">Stock movements</a>
+        <div class="sidebar-bottom">Warehouse inventory<br><span>Simple stock control</span></div>
+    </aside>
+    <main class="main">
+        <header class="topbar"><span>Warehouse / {% block breadcrumb %}Overview{% endblock %}</span><a class="button button-primary button-small" href="{% url 'product_create' %}">+ Add product</a></header>
+        {% if messages %}<div class="messages">{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}</div>{% endif %}
+        <section class="page-content">{% block content %}{% endblock %}</section>
+    </main>
+</body>
+</html>

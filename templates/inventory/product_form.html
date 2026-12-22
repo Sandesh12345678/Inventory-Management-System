@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'product_list' %}">Inventory</a> / {{ title }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CATALOG</p><h1>{{ title }}</h1><p class="muted">Add product details. Record starting stock as a stock-in movement.</p></div></div>
+<section class="panel form-panel"><form method="post" class="form">{% csrf_token %}{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endfor %}<div class="form-actions"><button class="button button-primary" type="submit">Save product</button><a class="button button-outline" href="{% url 'product_list' %}">Cancel</a></div></form></section>
+{% endblock %}

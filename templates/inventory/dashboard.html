@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">YOUR WAREHOUSE</p><h1>Overview</h1><p class="muted">A clear view of your inventory today.</p></div><a class="button button-outline" href="{% url 'movement_list' %}">View all movements</a></div>
+<div class="stats-grid">
+    <article class="stat-card"><span class="stat-label">Total products</span><strong>{{ product_count }}</strong><span class="stat-note">Unique items in catalog</span></article>
+    <article class="stat-card"><span class="stat-label">Units in stock</span><strong>{{ unit_count }}</strong><span class="stat-note">Across all products</span></article>
+    <article class="stat-card"><span class="stat-label">Needs attention</span><strong class="{% if low_stock_count %}text-warn{% endif %}">{{ low_stock_count }}</strong><span class="stat-note">Low-stock items shown below</span></article>
+</div>
+<div class="content-grid">
+    <section class="panel"><div class="panel-heading"><div><h2>Low stock</h2><p class="muted">Items at or below their reorder threshold</p></div><a class="text-link" href="{% url 'product_list' %}?low=1">See all →</a></div>
+        {% if low_stock_products %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>SKU</th><th>In stock</th><th>Threshold</th></tr></thead><tbody>
+        {% for product in low_stock_products %}<tr><td><a class="table-link" href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></td><td class="mono">{{ product.sku }}</td><td><span class="badge badge-warn">{{ product.quantity }} units</span></td><td>{{ product.low_stock_threshold }}</td></tr>{% endfor %}
+        </tbody></table></div>{% else %}<div class="empty-state">All products are sufficiently stocked.</div>{% endif %}
+    </section>
+    <section class="panel"><div class="panel-heading"><div><h2>Stock by category</h2><p class="muted">Units grouped by category</p></div></div>
+        {% if category_totals %}<div class="category-list">{% for category, quantity in category_totals %}<div class="category-row"><span>{{ category }}</span><strong>{{ quantity }} units</strong></div>{% endfor %}</div>{% else %}<div class="empty-state">Add products to see category totals.</div>{% endif %}
+    </section>
+</div>
+<section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent movements</h2><p class="muted">Latest stock activity</p></div><a class="text-link" href="{% url 'movement_list' %}">View history →</a></div>
+    {% if recent_movements %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>Movement</th><th>Quantity</th><th>Date</th></tr></thead><tbody>
+    {% for movement in recent_movements %}<tr><td><a class="table-link" href="{% url 'product_detail' movement.product.pk %}">{{ movement.product.name }}</a></td><td><span class="badge {% if movement.movement_type == 'IN' %}badge-green{% else %}badge-neutral{% endif %}">{{ movement.get_movement_type_display }}</span></td><td>{{ movement.quantity }} units</td><td>{{ movement.created_at|date:"M j, Y · H:i" }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state">No stock movements recorded yet.</div>{% endif %}
+</section>
+{% endblock %}
