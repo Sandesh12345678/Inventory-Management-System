@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ receipt.receipt_number }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'receipt_list' %}">Receiving</a> <span class="sep">/</span> {{ receipt.receipt_number }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Stock Receipt</p>
+        <div class="title-row">
+            <h1>{{ receipt.receipt_number }}</h1>
+            {% include "inventory/partials/receipt_status_badge.html" %}
+        </div>
+        <p class="muted">From <a class="text-link" href="{% url 'supplier_detail' receipt.supplier.pk %}">{{ receipt.supplier.name }}</a>{% if receipt.reference_number %} · Ref {{ receipt.reference_number }}{% endif %}</p>
+    </div>
+    <div class="heading-actions">
+        {% if receipt.status == 'DRAFT' %}
+        <form class="inline-form" method="post" action="{% url 'receipt_confirm' receipt.pk %}">
+            {% csrf_token %}
+            <button class="button button-primary" type="submit">Confirm &amp; receive stock</button>
+        </form>
+        <form class="inline-form" method="post" action="{% url 'receipt_cancel' receipt.pk %}" data-confirm="Cancel draft receipt {{ receipt.receipt_number }}?">
+            {% csrf_token %}
+            <button class="button button-danger-outline" type="submit">Cancel draft</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid stats-grid-3">
+    <article class="stat-card"><span class="stat-label">Total units</span><strong data-count-up>{{ receipt.total_quantity }}</strong><span class="stat-note">Across {{ items|length }} line item(s)</span></article>
+    <article class="stat-card"><span class="stat-label">Total cost</span><strong>${{ receipt.total_cost|floatformat:2 }}</strong><span class="stat-note">Supplier shipment value</span></article>
+    <article class="stat-card"><span class="stat-label">Received date</span><strong class="stat-date">{% if receipt.received_at %}{{ receipt.received_at|date:"M j, Y" }}{% else %}Pending{% endif %}</strong><span class="stat-note">{% if receipt.received_at %}{{ receipt.received_at|date:"H:i" }}{% else %}Draft awaiting confirmation{% endif %}</span></article>
+</div>
+
+<section class="panel">
+    <div class="panel-heading"><div><h2>Received line items</h2></div></div>
+    {% if items %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Putaway Location</th>
+                    <th class="num">Quantity</th>
+                    <th class="num">Unit Cost</th>
+                    <th class="num">Line Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td><a class="table-link" href="{% url 'product_detail' item.product.pk %}">{{ item.product.name }}</a></td>
+                    <td class="mono">{{ item.product.sku }}</td>
+                    <td class="mono">{% if item.to_location %}{{ item.to_location.code }}{% else %}{{ item.product.location_display }}{% endif %}</td>
+                    <td class="num"><strong>{{ item.quantity }}</strong> {{ item.product.unit }}</td>
+                    <td class="num">${{ item.unit_cost|floatformat:2 }}</td>
+                    <td class="num">${{ item.line_total|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3">Total</td>
+                    <td class="num">{{ receipt.total_quantity }} units</td>
+                    <td></td>
+                    <td class="num">${{ receipt.total_cost|floatformat:2 }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No line items attached to this receipt.</p></div>
+    {% endif %}
+    {% if receipt.notes %}
+    <div class="panel-footer">
+        <p class="muted"><strong>Notes:</strong> {{ receipt.notes }}</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

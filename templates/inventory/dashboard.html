@@ -1,25 +1,345 @@
 {% extends "base.html" %}
 {% block title %}Overview{% endblock %}
+{% load static %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">YOUR WAREHOUSE</p><h1>Overview</h1><p class="muted">A clear view of your inventory today.</p></div><a class="button button-outline" href="{% url 'movement_list' %}">View all movements</a></div>
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Your Warehouse</p>
+        <h1>Overview</h1>
+        <p class="muted">Real-time visibility across stock levels, supplier receipts, and customer dispatch requests.</p>
+    </div>
+    <div class="heading-actions">
+        <a class="button button-outline" href="{% url 'movement_list' %}">View all movements</a>
+        <a class="button button-primary" href="{% url 'order_create' %}">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New dispatch order
+        </a>
+    </div>
+</div>
+
+<div class="quick-actions" aria-label="Quick actions">
+    <a class="quick-action" href="{% url 'receipt_create' %}">
+        <span class="icon-chip green">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </span>
+        <span>
+            <span class="quick-action-title">Receive shipment</span>
+            <span class="quick-action-sub">Log supplier goods in</span>
+        </span>
+    </a>
+    <a class="quick-action" href="{% url 'order_create' %}">
+        <span class="icon-chip blue">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8Z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </span>
+        <span>
+            <span class="quick-action-title">Process dispatch</span>
+            <span class="quick-action-sub">Reserve &amp; ship orders</span>
+        </span>
+    </a>
+    <a class="quick-action" href="{% url 'stock_transfer' %}">
+        <span class="icon-chip purple">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16V4m0 0-4 4m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+        </span>
+        <span>
+            <span class="quick-action-title">Transfer stock</span>
+            <span class="quick-action-sub">Move between bins</span>
+        </span>
+    </a>
+    <a class="quick-action" href="{% url 'stock_adjust' %}">
+        <span class="icon-chip warn">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <span>
+            <span class="quick-action-title">Cycle count</span>
+            <span class="quick-action-sub">Reconcile physical stock</span>
+        </span>
+    </a>
+</div>
+
 <div class="stats-grid">
-    <article class="stat-card"><span class="stat-label">Total products</span><strong>{{ product_count }}</strong><span class="stat-note">Unique items in catalog</span></article>
-    <article class="stat-card"><span class="stat-label">Units in stock</span><strong>{{ unit_count }}</strong><span class="stat-note">Across all products</span></article>
-    <article class="stat-card"><span class="stat-label">Needs attention</span><strong class="{% if low_stock_count %}text-warn{% endif %}">{{ low_stock_count }}</strong><span class="stat-note">Low-stock items shown below</span></article>
+    <a class="stat-card" href="{% url 'product_list' %}">
+        <div class="stat-top">
+            <span class="stat-label">Total products</span>
+            <span class="icon-chip green">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </span>
+        </div>
+        <strong data-count-up>{{ product_count }}</strong>
+        <span class="stat-note">{{ supplier_count }} suppliers · {{ customer_count }} customers</span>
+    </a>
+
+    <a class="stat-card" href="{% url 'movement_list' %}">
+        <div class="stat-top">
+            <span class="stat-label">Units in stock</span>
+            <span class="icon-chip neutral">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M3 14h18M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></svg>
+            </span>
+        </div>
+        <strong data-count-up>{{ unit_count }}</strong>
+        <span class="stat-note">{{ available_count }} available · {{ reserved_count }} reserved</span>
+        {% if unit_count > 0 %}
+        <div class="progress-track slim stat-bar" title="Available vs reserved ratio">
+            <div class="progress-fill flat" data-progress="{% widthratio available_count unit_count 100 %}"></div>
+            <div class="progress-fill blue flat" data-progress="{% widthratio reserved_count unit_count 100 %}"></div>
+        </div>
+        {% endif %}
+    </a>
+
+    <a class="stat-card" href="{% url 'product_list' %}?low=1">
+        <div class="stat-top">
+            <span class="stat-label">Needs attention</span>
+            <span class="icon-chip {% if low_stock_count %}warn{% else %}green{% endif %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4m0 4h.01"/></svg>
+            </span>
+        </div>
+        <strong class="{% if low_stock_count %}text-warn{% endif %}" data-count-up>{{ low_stock_count }}</strong>
+        <span class="stat-note">{{ out_of_stock_count }} out of stock · low-stock items below</span>
+    </a>
+
+    <a class="stat-card" href="{% url 'order_list' %}">
+        <div class="stat-top">
+            <span class="stat-label">Open dispatches</span>
+            <span class="icon-chip blue">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8Z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </span>
+        </div>
+        <strong class="{% if pending_orders_count %}text-blue{% endif %}" data-count-up>{{ pending_orders_count }}</strong>
+        <span class="stat-note">${{ inventory_value|floatformat:2 }} stock value · {{ draft_receipts_count }} draft receipts</span>
+    </a>
 </div>
+
 <div class="content-grid">
-    <section class="panel"><div class="panel-heading"><div><h2>Low stock</h2><p class="muted">Items at or below their reorder threshold</p></div><a class="text-link" href="{% url 'product_list' %}?low=1">See all →</a></div>
-        {% if low_stock_products %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>SKU</th><th>In stock</th><th>Threshold</th></tr></thead><tbody>
-        {% for product in low_stock_products %}<tr><td><a class="table-link" href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></td><td class="mono">{{ product.sku }}</td><td><span class="badge badge-warn">{{ product.quantity }} units</span></td><td>{{ product.low_stock_threshold }}</td></tr>{% endfor %}
-        </tbody></table></div>{% else %}<div class="empty-state">All products are sufficiently stocked.</div>{% endif %}
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Low stock</h2>
+                <p class="muted">Items at or below their reorder threshold</p>
+            </div>
+            <a class="text-link" href="{% url 'product_list' %}?low=1">See all →</a>
+        </div>
+        {% if low_stock_products %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>In stock</th>
+                        <th class="num">Available</th>
+                        <th class="num">Threshold</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in low_stock_products %}
+                    <tr>
+                        <td><a class="table-link" href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></td>
+                        <td class="mono">{{ product.sku }}</td>
+                        <td><span class="badge badge-dot {% if product.quantity == 0 %}badge-danger{% else %}badge-warn{% endif %}">{{ product.quantity }} units</span></td>
+                        <td class="num">{{ product.available_quantity }}</td>
+                        <td class="num">{{ product.low_stock_threshold }}</td>
+                        <td class="num"><a class="button button-outline button-small" href="{% url 'receipt_create' %}?product={{ product.pk }}">Restock</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></svg></span>
+            <p>All products are sufficiently stocked.</p>
+        </div>
+        {% endif %}
     </section>
-    <section class="panel"><div class="panel-heading"><div><h2>Stock by category</h2><p class="muted">Units grouped by category</p></div></div>
-        {% if category_totals %}<div class="category-list">{% for category, quantity in category_totals %}<div class="category-row"><span>{{ category }}</span><strong>{{ quantity }} units</strong></div>{% endfor %}</div>{% else %}<div class="empty-state">Add products to see category totals.</div>{% endif %}
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Stock by category</h2>
+                <p class="muted">Units grouped by category</p>
+            </div>
+        </div>
+        {% if category_rows %}
+        <div class="category-list">
+            {% for category, quantity, pct in category_rows %}
+            <div class="category-row">
+                <div class="category-meta">
+                    <a class="table-link" href="{% url 'product_list' %}?category={{ category|urlencode }}">{{ category }}</a>
+                    <strong>{{ quantity }} units</strong>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" data-progress="{{ pct }}"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg></span>
+            <p>Add products to see category totals.</p>
+        </div>
+        {% endif %}
     </section>
 </div>
-<section class="panel recent-panel"><div class="panel-heading"><div><h2>Recent movements</h2><p class="muted">Latest stock activity</p></div><a class="text-link" href="{% url 'movement_list' %}">View history →</a></div>
-    {% if recent_movements %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>Movement</th><th>Quantity</th><th>Date</th></tr></thead><tbody>
-    {% for movement in recent_movements %}<tr><td><a class="table-link" href="{% url 'product_detail' movement.product.pk %}">{{ movement.product.name }}</a></td><td><span class="badge {% if movement.movement_type == 'IN' %}badge-green{% else %}badge-neutral{% endif %}">{{ movement.get_movement_type_display }}</span></td><td>{{ movement.quantity }} units</td><td>{{ movement.created_at|date:"M j, Y · H:i" }}</td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<div class="empty-state">No stock movements recorded yet.</div>{% endif %}
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Active dispatch requests</h2>
+                <p class="muted">Incoming orders waiting for reservation, packing, or shipment</p>
+            </div>
+            <a class="text-link" href="{% url 'order_list' %}">All orders →</a>
+        </div>
+        {% if pending_orders %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Customer</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Due</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in pending_orders %}
+                    <tr>
+                        <td><a class="table-link mono" href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></td>
+                        <td>{{ order.customer.name }}</td>
+                        <td>
+                            <span class="badge badge-dot {% if order.priority == 'URGENT' %}badge-danger{% elif order.priority == 'HIGH' %}badge-warn{% else %}badge-neutral{% endif %}">
+                                {{ order.get_priority_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {% if order.status == 'APPROVED' %}badge-blue{% elif order.status == 'PACKING' %}badge-purple{% else %}badge-warn{% endif %}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                        <td>{{ order.requested_date|date:"M j" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8Z"/></svg></span>
+            <p>No open dispatch orders right now.</p>
+            <a class="button button-outline button-small" href="{% url 'order_create' %}">+ Create dispatch order</a>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>30-day warehouse flow</h2>
+                <p class="muted">Product movement totals &amp; bin utilization</p>
+            </div>
+            <a class="text-link" href="{% url 'location_list' %}">Locations →</a>
+        </div>
+        <div class="flow-strip">
+            <div class="flow-metric">
+                <span>Received</span>
+                <strong class="text-green">+{{ recent_in }}</strong>
+            </div>
+            <div class="flow-metric">
+                <span>Dispatched</span>
+                <strong class="text-blue">-{{ recent_out }}</strong>
+            </div>
+            <div class="flow-metric">
+                <span>Transfers</span>
+                <strong>{{ recent_transfers }}</strong>
+            </div>
+        </div>
+        {% with flow_total=recent_in|add:recent_out %}
+        {% if flow_total > 0 %}
+        <div class="flow-bar-wrap">
+            <div class="progress-track">
+                <div class="progress-fill flat" data-progress="{% widthratio recent_in flow_total 100 %}"></div>
+                <div class="progress-fill blue flat" data-progress="{% widthratio recent_out flow_total 100 %}"></div>
+            </div>
+            <div class="flow-legend">
+                <span><span class="legend-dot green"></span>Inbound ({{ recent_in }} units)</span>
+                <span><span class="legend-dot blue"></span>Outbound ({{ recent_out }} units)</span>
+            </div>
+        </div>
+        {% endif %}
+        {% endwith %}
+        {% if locations %}
+        <div class="category-list">
+            {% for loc in locations %}
+            <div class="category-row">
+                <div class="category-meta">
+                    <a class="table-link" href="{% url 'location_detail' loc.pk %}"><span class="mono">{{ loc.code }}</span> · {{ loc.zone }}</a>
+                    <strong>{{ loc.total_units }}{% if loc.capacity %} / {{ loc.capacity }}{% endif %} units</strong>
+                </div>
+                {% if loc.utilization_percent is not None %}
+                <div class="progress-track slim">
+                    <div class="progress-fill {% if loc.utilization_percent >= 90 %}danger{% elif loc.utilization_percent >= 70 %}warn{% endif %}" data-progress="{{ loc.utilization_percent }}"></div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No storage locations configured yet.</p>
+            <a class="button button-outline button-small" href="{% url 'location_create' %}">+ Add location</a>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<section class="panel recent-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Recent movements</h2>
+            <p class="muted">Latest inbound, outbound, transfer, and adjustment activity</p>
+        </div>
+        <a class="text-link" href="{% url 'movement_list' %}">View history →</a>
+    </div>
+    {% if recent_movements %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Movement</th>
+                    <th>Route</th>
+                    <th>Party / Ref</th>
+                    <th class="num">Quantity</th>
+                    <th class="num">Balance</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for movement in recent_movements %}
+                <tr>
+                    <td><a class="table-link" href="{% url 'product_detail' movement.product.pk %}">{{ movement.product.name }}</a></td>
+                    <td>
+                        <span class="badge badge-dot {% if movement.movement_type == 'IN' or movement.movement_type == 'RETURN' %}badge-green{% elif movement.movement_type == 'TRANSFER' %}badge-blue{% elif movement.movement_type == 'ADJUST' %}badge-purple{% else %}badge-neutral{% endif %}">
+                            {{ movement.get_movement_type_display }}
+                        </span>
+                    </td>
+                    <td class="mono">{{ movement.route_display }}</td>
+                    <td>{{ movement.party_display }}{% if movement.reference %} <span class="mono muted">({{ movement.reference }})</span>{% endif %}</td>
+                    <td class="num"><strong>{% if movement.quantity_delta > 0 %}<span class="text-green">+{{ movement.quantity }}</span>{% elif movement.quantity_delta < 0 %}-{{ movement.quantity }}{% else %}{{ movement.quantity }}{% endif %}</strong> units</td>
+                    <td class="num">{{ movement.balance_after }}</td>
+                    <td>{{ movement.created_at|date:"M j, Y · H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <span class="empty-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16V4m0 0-4 4m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg></span>
+        <p>No stock movements recorded yet.</p>
+    </div>
+    {% endif %}
 </section>
 {% endblock %}

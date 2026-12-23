@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'supplier_list' %}">Suppliers</a> <span class="sep">/</span> {{ supplier.name }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Supplier · {{ supplier.code }}</p>
+        <div class="title-row">
+            <h1>{{ supplier.name }}</h1>
+            {% include "inventory/partials/active_badge.html" with is_active=supplier.is_active %}
+        </div>
+        <p class="muted">{{ supplier.contact_person|default:"No contact person" }}{% if supplier.email %} · {{ supplier.email }}{% endif %}{% if supplier.phone %} · {{ supplier.phone }}{% endif %}</p>
+    </div>
+    <div class="heading-actions">
+        <a class="button button-outline" href="{% url 'supplier_edit' supplier.pk %}">Edit supplier</a>
+        <a class="button button-primary" href="{% url 'receipt_create' %}?supplier={{ supplier.pk }}">+ Receive shipment</a>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <section class="panel product-summary">
+        <dl class="details-list">
+            <div><dt>Code</dt><dd class="mono">{{ supplier.code }}</dd></div>
+            <div><dt>Contact person</dt><dd>{{ supplier.contact_person|default:"—" }}</dd></div>
+            <div><dt>Email</dt><dd>{{ supplier.email|default:"—" }}</dd></div>
+            <div><dt>Phone</dt><dd>{{ supplier.phone|default:"—" }}</dd></div>
+            <div><dt>Lead time</dt><dd>{{ supplier.lead_time_days }} days</dd></div>
+            <div><dt>Address</dt><dd>{{ supplier.address|default:"—"|linebreaksbr }}</dd></div>
+        </dl>
+        {% if supplier.notes %}<div class="summary-divider"></div><p class="muted">{{ supplier.notes }}</p>{% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Supplied products</h2><p class="muted">SKUs sourced from this supplier</p></div></div>
+        {% if product_links %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Product</th><th>Vendor SKU</th><th class="num">Unit cost</th><th class="num">On hand</th><th>Last received</th></tr></thead>
+                <tbody>
+                    {% for link in product_links %}
+                    <tr>
+                        <td><a class="table-link" href="{% url 'product_detail' link.product.pk %}">{{ link.product.name }}</a> {% if link.is_preferred %}<span class="badge badge-green">Preferred</span>{% endif %}</td>
+                        <td class="mono">{{ link.supplier_sku|default:"—" }}</td>
+                        <td class="num">${{ link.unit_cost|floatformat:2 }}</td>
+                        <td class="num">{{ link.product.quantity }}</td>
+                        <td>{% if link.last_received_at %}{{ link.last_received_at|date:"M j, Y" }}{% else %}—{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No products linked to this supplier yet. Receiving a shipment automatically links them.</p></div>
+        {% endif %}
+    </section>
+</div>
+
+<section class="panel recent-panel">
+    <div class="panel-heading"><div><h2>Recent receipts</h2></div></div>
+    {% if receipts %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Receipt #</th><th>Reference</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for r in receipts %}
+                <tr>
+                    <td><a class="table-link mono" href="{% url 'receipt_detail' r.pk %}">{{ r.receipt_number }}</a></td>
+                    <td class="mono">{{ r.reference_number|default:"—" }}</td>
+                    <td><span class="badge badge-dot {% if r.status == 'RECEIVED' %}badge-green{% elif r.status == 'CANCELLED' %}badge-danger{% else %}badge-warn{% endif %}">{{ r.get_status_display }}</span></td>
+                    <td>{{ r.created_at|date:"M j, Y · H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No stock receipts from this supplier yet.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}{{ order.order_number }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'order_list' %}">Dispatch orders</a> <span class="sep">/</span> {{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Dispatch Order · {{ order.get_priority_display }} Priority</p>
+        <div class="title-row">
+            <h1>{{ order.order_number }}</h1>
+            {% include "inventory/partials/order_status_badge.html" %}
+        </div>
+        <p class="muted">Customer: <a class="text-link" href="{% url 'customer_detail' order.customer.pk %}">{{ order.customer.name }}</a> · Requested {{ order.requested_date|date:"M j, Y" }}</p>
+    </div>
+    <div class="heading-actions">
+        <a class="button button-outline" href="{% url 'order_packing_slip' order.pk %}">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Packing slip
+        </a>
+        {% if order.can_approve %}
+        <form class="inline-form" method="post" action="{% url 'order_approve' order.pk %}">
+            {% csrf_token %}
+            <button class="button button-blue" type="submit">Approve &amp; reserve stock</button>
+        </form>
+        {% endif %}
+        {% if order.can_pack %}
+        <form class="inline-form" method="post" action="{% url 'order_pack' order.pk %}">
+            {% csrf_token %}
+            <button class="button button-outline" type="submit">Start packing</button>
+        </form>
+        {% endif %}
+        {% if order.can_cancel %}
+        <form class="inline-form" method="post" action="{% url 'order_cancel' order.pk %}" data-confirm="Cancel order {{ order.order_number }} and release any reserved stock?">
+            {% csrf_token %}
+            <button class="button button-danger-outline" type="submit">Cancel order</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<section class="panel spacer-bottom">
+    <div class="status-steps" aria-label="Order fulfillment progress">
+        {% if order.status == 'CANCELLED' %}
+            <span class="step cancelled">Cancelled</span>
+        {% else %}
+            <span class="step {% if order.status == 'PENDING' %}current{% else %}done{% endif %}">1. Pending</span>
+            <span class="step-arrow" aria-hidden="true">→</span>
+            <span class="step {% if order.status == 'APPROVED' %}current{% elif order.status == 'PACKING' or order.status == 'DISPATCHED' %}done{% endif %}">2. Approved &amp; Reserved</span>
+            <span class="step-arrow" aria-hidden="true">→</span>
+            <span class="step {% if order.status == 'PACKING' %}current{% elif order.status == 'DISPATCHED' %}done{% endif %}">3. Packing</span>
+            <span class="step-arrow" aria-hidden="true">→</span>
+            <span class="step {% if order.status == 'DISPATCHED' %}current{% endif %}">4. Dispatched</span>
+        {% endif %}
+    </div>
+    {% if order.can_dispatch %}
+    <form class="fulfill-bar" method="post" action="{% url 'order_dispatch' order.pk %}">
+        {% csrf_token %}
+        <div class="field">
+            <label for="{{ fulfill_form.carrier.id_for_label }}">Carrier</label>
+            {{ fulfill_form.carrier }}
+        </div>
+        <div class="field">
+            <label for="{{ fulfill_form.tracking_number.id_for_label }}">Tracking #</label>
+            {{ fulfill_form.tracking_number }}
+        </div>
+        <button class="button button-primary" type="submit">Dispatch order &amp; deduct stock</button>
+    </form>
+    {% endif %}
+</section>
+
+<div class="stats-grid stats-grid-3">
+    <article class="stat-card"><span class="stat-label">Requested units</span><strong data-count-up>{{ order.total_quantity }}</strong><span class="stat-note">Across {{ items|length }} line item(s)</span></article>
+    <article class="stat-card"><span class="stat-label">Order value</span><strong>${{ order.total_value|floatformat:2 }}</strong><span class="stat-note">At line-item sale price</span></article>
+    <article class="stat-card">
+        <span class="stat-label">Shipment</span>
+        <strong class="stat-date">{% if order.dispatched_at %}{{ order.dispatched_at|date:"M j, Y" }}{% else %}Not shipped{% endif %}</strong>
+        <span class="stat-note">
+            {% if order.carrier %}{{ order.carrier }}{% if order.tracking_number %} · {{ order.tracking_number }}{% endif %}{% elif order.tracking_number %}{{ order.tracking_number }}{% else %}Pending carrier assignment{% endif %}
+        </span>
+    </article>
+</div>
+
+<section class="panel">
+    <div class="panel-heading"><div><h2>Line items &amp; stock check</h2></div></div>
+    {% if items %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Pick Bin</th>
+                    <th class="num">Requested</th>
+                    <th class="num">On Hand</th>
+                    <th class="num">Available</th>
+                    <th>Allocation</th>
+                    <th class="num">Unit Price</th>
+                    <th class="num">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td><a class="table-link" href="{% url 'product_detail' item.product.pk %}">{{ item.product.name }}</a></td>
+                    <td class="mono">{{ item.product.sku }}</td>
+                    <td class="mono">{% if item.from_location %}{{ item.from_location.code }}{% else %}{{ item.product.location_display }}{% endif %}</td>
+                    <td class="num"><strong>{{ item.quantity_requested }}</strong> {{ item.product.unit }}</td>
+                    <td class="num">{{ item.product.quantity }}</td>
+                    <td class="num">{{ item.product.available_quantity }}</td>
+                    <td>
+                        {% if item.quantity_dispatched %}
+                            <span class="badge badge-dot badge-green">Dispatched ({{ item.quantity_dispatched }})</span>
+                        {% elif item.is_reserved %}
+                            <span class="badge badge-dot badge-blue">Reserved</span>
+                        {% elif order.status == 'CANCELLED' %}
+                            <span class="badge badge-neutral">Cancelled</span>
+                        {% elif item.product.available_quantity >= item.quantity_requested %}
+                            <span class="badge badge-dot badge-green">Ready</span>
+                        {% else %}
+                            <span class="badge badge-dot badge-danger">Shortfall</span>
+                        {% endif %}
+                    </td>
+                    <td class="num">${{ item.unit_price|floatformat:2 }}</td>
+                    <td class="num">${{ item.line_total|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3">Total</td>
+                    <td class="num">{{ order.total_quantity }} units</td>
+                    <td colspan="4"></td>
+                    <td class="num">${{ order.total_value|floatformat:2 }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No line items in this order.</p></div>
+    {% endif %}
+    {% if order.shipping_address or order.notes %}
+    <div class="panel-footer panel-footer-grid">
+        {% if order.shipping_address %}<div><span class="quantity-label">Ship to</span><p class="muted spacer-top">{{ order.shipping_address|linebreaksbr }}</p></div>{% endif %}
+        {% if order.notes %}<div><span class="quantity-label">Instructions</span><p class="muted spacer-top">{{ order.notes|linebreaksbr }}</p></div>{% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

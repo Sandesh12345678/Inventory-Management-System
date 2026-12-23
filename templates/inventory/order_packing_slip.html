@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Packing Slip · {{ order.order_number }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'order_list' %}">Dispatch orders</a> <span class="sep">/</span> <a href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a> <span class="sep">/</span> Packing slip{% endblock %}
+{% block content %}
+<div class="page-heading no-print">
+    <div>
+        <p class="eyebrow">Dispatch Document</p>
+        <h1>Packing slip · {{ order.order_number }}</h1>
+    </div>
+    <div class="heading-actions">
+        <a class="button button-outline" href="{% url 'order_detail' order.pk %}">Back to order</a>
+        <button class="button button-primary" type="button" data-print>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print packing slip
+        </button>
+    </div>
+</div>
+
+<article class="slip-sheet">
+    <div class="slip-header">
+        <div>
+            <h1 class="slip-brand">Stockroom Warehouse</h1>
+            <p class="muted slip-subtitle">Dispatch &amp; Packing Slip</p>
+        </div>
+        <div class="slip-order-meta">
+            <div class="mono slip-order-num">{{ order.order_number }}</div>
+            <p class="muted slip-subtitle">Status: {{ order.get_status_display }}</p>
+            <p class="muted">Date: {{ order.requested_date|date:"M j, Y" }}</p>
+        </div>
+    </div>
+
+    <div class="slip-meta">
+        <div>
+            <h3>Ship To</h3>
+            <strong>{{ order.customer.name }}</strong><br>
+            {% if order.customer.contact_person %}{{ order.customer.contact_person }}<br>{% endif %}
+            {% if order.shipping_address %}{{ order.shipping_address|linebreaksbr }}{% elif order.customer.shipping_address %}{{ order.customer.shipping_address|linebreaksbr }}{% endif %}
+            {% if order.customer.phone %}<br>{{ order.customer.phone }}{% endif %}
+        </div>
+        <div>
+            <h3>Shipping Details</h3>
+            Priority: <strong>{{ order.get_priority_display }}</strong><br>
+            Carrier: {{ order.carrier|default:"TBD" }}<br>
+            Tracking #: <span class="mono">{{ order.tracking_number|default:"Pending" }}</span><br>
+            {% if order.dispatched_at %}Dispatched: {{ order.dispatched_at|date:"M j, Y · H:i" }}{% endif %}
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>SKU</th>
+                <th>Product</th>
+                <th>Pick Bin</th>
+                <th class="num">Qty</th>
+                <th class="center">Picked</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td class="mono">{{ item.product.sku }}</td>
+                <td><strong>{{ item.product.name }}</strong></td>
+                <td class="mono">{% if item.from_location %}{{ item.from_location.code }}{% else %}{{ item.product.location_display }}{% endif %}</td>
+                <td class="num">{{ item.quantity_requested }} {{ item.product.unit }}</td>
+                <td class="center slip-check">☐</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="4">Total items ({{ items|length }} line{{ items|length|pluralize }})</td>
+                <td class="num">{{ order.total_quantity }} units</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    {% if order.notes %}
+    <div class="slip-notes">
+        <strong>Packing notes:</strong> {{ order.notes }}
+    </div>
+    {% endif %}
+
+    <div class="slip-signoff">
+        <div class="slip-line">Picked &amp; packed by / Date</div>
+        <div class="slip-line">Dispatched / Carrier signature</div>
+    </div>
+</article>
+{% endblock %}

@@ -2,10 +2,90 @@
 {% block title %}Inventory{% endblock %}
 {% block breadcrumb %}Inventory{% endblock %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">CATALOG</p><h1>Inventory</h1><p class="muted">Search and manage your warehouse products.</p></div><a class="button button-primary" href="{% url 'product_create' %}">+ Add product</a></div>
-<form class="toolbar" method="get"><input type="search" name="q" value="{{ query }}" placeholder="Search name, SKU, category or location…"><label class="check-label"><input type="checkbox" name="low" value="1" {% if low_only %}checked{% endif %}> Low stock only</label><button class="button button-outline" type="submit">Search</button>{% if query or low_only %}<a class="text-link" href="{% url 'product_list' %}">Clear</a>{% endif %}</form>
-<section class="panel"><div class="table-wrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Location</th><th>Quantity</th><th>Updated</th></tr></thead><tbody>
-{% for product in products %}<tr><td><a class="table-link" href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></td><td class="mono">{{ product.sku }}</td><td>{{ product.category|default:"—" }}</td><td>{{ product.location|default:"—" }}</td><td><span class="badge {% if product.is_low_stock %}badge-warn{% else %}badge-green{% endif %}">{{ product.quantity }} units</span></td><td>{{ product.updated_at|date:"M j, Y" }}</td></tr>
-{% empty %}<tr><td colspan="6" class="empty-state">No products found. <a class="text-link" href="{% url 'product_create' %}">Add your first product</a>.</td></tr>{% endfor %}
-</tbody></table></div></section>
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Catalog</p>
+        <h1>Inventory</h1>
+        <p class="muted">Track on-hand, reserved, and available stock across all SKUs.</p>
+    </div>
+    <div class="heading-actions">
+        <a class="button button-outline" href="{% url 'product_export_csv' %}">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            Export CSV
+        </a>
+        <a class="button button-outline" href="{% url 'stock_adjust' %}">Adjust stock</a>
+        <a class="button button-primary" href="{% url 'product_create' %}">+ Add product</a>
+    </div>
+</div>
+
+<form class="toolbar" method="get">
+    {% include "inventory/partials/search_input.html" with value=query placeholder="Search name, SKU, category, location or supplier…" %}
+    <select name="category" aria-label="Filter by category">
+        <option value="">All categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+    </select>
+    <select name="supplier" aria-label="Filter by supplier">
+        <option value="">All suppliers</option>
+        {% for sup in suppliers %}
+        <option value="{{ sup.pk }}" {% if supplier_filter == sup.pk|stringformat:"s" %}selected{% endif %}>{{ sup.name }}</option>
+        {% endfor %}
+    </select>
+    <label class="check-label"><input type="checkbox" name="low" value="1" {% if low_only %}checked{% endif %}> Low stock</label>
+    <label class="check-label"><input type="checkbox" name="out" value="1" {% if out_only %}checked{% endif %}> Out of stock</label>
+    <button class="button button-outline" type="submit">Filter</button>
+    {% if query or category_filter or supplier_filter or low_only or out_only %}
+    <a class="text-link" href="{% url 'product_list' %}">Clear</a>
+    {% endif %}
+</form>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Category</th>
+                    <th>Supplier</th>
+                    <th>Location</th>
+                    <th class="num">On hand</th>
+                    <th class="num">Reserved</th>
+                    <th class="num">Available</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td><a class="table-link" href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></td>
+                    <td class="mono">{{ product.sku }}</td>
+                    <td>{% if product.category %}<span class="badge badge-neutral">{{ product.category }}</span>{% else %}—{% endif %}</td>
+                    <td>{% if product.primary_supplier %}<a class="table-link" href="{% url 'supplier_detail' product.primary_supplier.pk %}">{{ product.primary_supplier.name }}</a>{% else %}—{% endif %}</td>
+                    <td class="mono">{{ product.location_display }}</td>
+                    <td class="num"><strong>{{ product.quantity }}</strong> {{ product.unit }}</td>
+                    <td class="num">{{ product.reserved_quantity }}</td>
+                    <td class="num"><strong class="{% if product.available_quantity > 0 %}text-green{% else %}text-danger{% endif %}">{{ product.available_quantity }}</strong></td>
+                    <td>
+                        <span class="badge badge-dot {% if product.stock_status == 'OUT' %}badge-danger{% elif product.stock_status == 'LOW' %}badge-warn{% else %}badge-green{% endif %}">
+                            {{ product.stock_status_label }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <span class="empty-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg></span>
+                            <p>No products match your filters.</p>
+                            <a class="button button-primary button-small" href="{% url 'product_create' %}">+ Add product</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
 {% endblock %}

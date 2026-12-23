@@ -1,0 +1,9 @@
+<tr>
+    <td colspan="{{ colspan }}">
+        <div class="empty-state">
+            {% if icon %}<span class="empty-icon">{{ icon|safe }}</span>{% endif %}
+            <p>{{ message }}</p>
+            {% if create_url %}<a class="button button-primary button-small" href="{{ create_url }}">{{ create_label|default:'+ Add' }}</a>{% endif %}
+        </div>
+    </td>
+</tr>

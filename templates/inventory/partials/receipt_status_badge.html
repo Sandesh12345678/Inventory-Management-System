@@ -1,0 +1,3 @@
+<span class="badge badge-dot {% if receipt.status == 'RECEIVED' %}badge-green{% elif receipt.status == 'CANCELLED' %}badge-danger{% else %}badge-warn{% endif %}">
+    {{ receipt.get_status_display }}
+</span>

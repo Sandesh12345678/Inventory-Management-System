@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Stock adjustment{% endblock %}
+{% block breadcrumb %}<a href="{% url 'movement_list' %}">Stock movements</a> <span class="sep">/</span> Adjustment{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Cycle Count &amp; Audit</p>
+        <h1>Adjust stock</h1>
+        <p class="muted">Reconcile system stock to a physical warehouse count. All variances are permanently logged.</p>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Record count adjustment</h2></div></div>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+            {% include "inventory/partials/form_fields.html" %}
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">Apply adjustment</button>
+                <a class="button button-outline" href="{% url 'movement_list' %}">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Recent adjustments</h2><p class="muted">Latest audit variances</p></div></div>
+        {% if recent_adjustments %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Product</th><th class="num">Delta</th><th class="num">Balance</th><th>Reason</th></tr></thead>
+                <tbody>
+                    {% for m in recent_adjustments %}
+                    <tr>
+                        <td><a class="table-link" href="{% url 'product_detail' m.product.pk %}">{{ m.product.name }}</a></td>
+                        <td class="num"><strong>{% if m.quantity_delta > 0 %}<span class="text-green">+{{ m.quantity_delta }}</span>{% else %}<span class="text-danger">{{ m.quantity_delta }}</span>{% endif %}</strong></td>
+                        <td class="num">{{ m.balance_after }}</td>
+                        <td class="wrap-cell">{{ m.note|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No stock adjustments recorded yet.</p></div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}<a href="{% url cancel_url %}">{{ breadcrumb_parent }}</a> <span class="sep">/</span> {{ title }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">{{ eyebrow|default:"Manage" }}</p>
+        <h1>{{ title }}</h1>
+        {% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}
+    </div>
+</div>
+<section class="panel form-panel">
+    <form method="post" class="form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="form-grid">
+            {% include "inventory/partials/form_fields.html" %}
+        </div>
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">Save</button>
+            <a class="button button-outline" href="{% url cancel_url %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

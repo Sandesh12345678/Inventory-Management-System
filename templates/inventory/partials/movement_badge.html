@@ -1,0 +1,3 @@
+<span class="badge badge-dot {% if movement.movement_type == 'IN' or movement.movement_type == 'RETURN' %}badge-green{% elif movement.movement_type == 'TRANSFER' %}badge-blue{% elif movement.movement_type == 'ADJUST' %}badge-purple{% else %}badge-neutral{% endif %}">
+    {{ movement.get_movement_type_display }}
+</span>

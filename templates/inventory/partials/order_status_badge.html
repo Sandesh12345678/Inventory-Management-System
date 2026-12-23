@@ -1,0 +1,3 @@
+<span class="badge {% if order.status == 'DISPATCHED' %}badge-green{% elif order.status == 'APPROVED' %}badge-blue{% elif order.status == 'PACKING' %}badge-purple{% elif order.status == 'CANCELLED' %}badge-danger{% else %}badge-warn{% endif %}">
+    {{ order.get_status_display }}
+</span>

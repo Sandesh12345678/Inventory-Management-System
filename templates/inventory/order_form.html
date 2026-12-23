@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'order_list' %}">Dispatch orders</a> <span class="sep">/</span> {{ title }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Customer Request</p>
+        <h1>{{ title }}</h1>
+        <p class="muted">Create an incoming order for dispatch. Approving immediately validates and reserves available stock.</p>
+    </div>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Order details</h2></div></div>
+        <div class="form">
+            {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="form-grid">
+                {% include "inventory/partials/form_fields.html" %}
+            </div>
+        </div>
+    </section>
+
+    <section class="panel recent-panel" data-line-items>
+        <div class="panel-heading">
+            <div>
+                <h2>Order items</h2>
+                <p class="muted">Leave unit price as 0.00 to default to the product's current sale price.</p>
+            </div>
+            <button class="button button-outline button-small" type="button" data-add-line>+ Add row</button>
+        </div>
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="form-errors inset">{{ formset.non_form_errors }}</div>{% endif %}
+        <div class="table-wrap">
+            <table class="line-items-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Unit Price ($)</th>
+                        <th>Pick Location</th>
+                        <th class="num">Line Total</th>
+                        <th class="center">Remove</th>
+                    </tr>
+                </thead>
+                <tbody data-line-body>
+                    {% for f in formset %}
+                    <tr class="line-item-row">
+                        <td>{{ f.id }}{{ f.product }}{% for e in f.product.errors %}<span class="error">{{ e }}</span>{% endfor %}</td>
+                        <td>{{ f.quantity_requested }}{% for e in f.quantity_requested.errors %}<span class="error">{{ e }}</span>{% endfor %}</td>
+                        <td>{{ f.unit_price }}{% for e in f.unit_price.errors %}<span class="error">{{ e }}</span>{% endfor %}</td>
+                        <td>{{ f.from_location }}{% for e in f.from_location.errors %}<span class="error">{{ e }}</span>{% endfor %}</td>
+                        <td class="num line-total-cell" data-line-total>$0.00</td>
+                        <td class="center line-delete-wrap">{% if f.DELETE %}{{ f.DELETE }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="order-summary-bar">
+            <div class="form-actions">
+                <button class="button button-primary" type="submit" name="approve_now" value="1">Create &amp; reserve stock</button>
+                <button class="button button-outline" type="submit">Save as pending</button>
+                <a class="button button-outline" href="{% url 'order_list' %}">Cancel</a>
+            </div>
+            <div class="summary-total">
+                <span><strong data-total-units>0</strong> units · Estimated total</span>
+                <span data-grand-total>$0.00</span>
+            </div>
+        </div>
+
+        <template id="empty-form-template">
+            <tr class="line-item-row">
+                <td>{{ formset.empty_form.id }}{{ formset.empty_form.product }}</td>
+                <td>{{ formset.empty_form.quantity_requested }}</td>
+                <td>{{ formset.empty_form.unit_price }}</td>
+                <td>{{ formset.empty_form.from_location }}</td>
+                <td class="num line-total-cell" data-line-total>$0.00</td>
+                <td class="center line-delete-wrap">{{ formset.empty_form.DELETE }}</td>
+            </tr>
+        </template>
+    </section>
+</form>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Internal transfer{% endblock %}
+{% block breadcrumb %}<a href="{% url 'movement_list' %}">Stock movements</a> <span class="sep">/</span> Transfer{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Warehouse Movement</p>
+        <h1>Transfer stock</h1>
+        <p class="muted">Move inventory between warehouse zones, aisles, or bins without changing total on-hand stock.</p>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <section class="panel">
+        <div class="panel-heading"><div><h2>New transfer</h2></div></div>
+        <form method="post" class="form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+            {% include "inventory/partials/form_fields.html" %}
+            <div class="form-actions">
+                <button class="button button-primary" type="submit">Execute transfer</button>
+                <a class="button button-outline" href="{% url 'movement_list' %}">Cancel</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Recent transfers</h2><p class="muted">Latest internal bin movements</p></div></div>
+        {% if recent_transfers %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Product</th><th>Route</th><th class="num">Qty</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for m in recent_transfers %}
+                    <tr>
+                        <td><a class="table-link" href="{% url 'product_detail' m.product.pk %}">{{ m.product.name }}</a></td>
+                        <td class="mono">{{ m.route_display }}</td>
+                        <td class="num"><strong>{{ m.quantity }}</strong></td>
+                        <td>{{ m.created_at|date:"M j, H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No internal transfers recorded yet.</p></div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

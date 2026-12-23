@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Stock receipts{% endblock %}
+{% block breadcrumb %}Receiving (In){% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Inbound Operations</p>
+        <h1>Stock receipts</h1>
+        <p class="muted">Receive shipments from suppliers and automatically increase warehouse inventory.</p>
+    </div>
+    <a class="button button-primary" href="{% url 'receipt_create' %}">+ Receive shipment</a>
+</div>
+
+<form class="toolbar" method="get">
+    {% include "inventory/partials/search_input.html" with value=query placeholder="Search receipt #, supplier or PO reference…" %}
+    <select name="status" aria-label="Filter by receipt status">
+        <option value="">All statuses</option>
+        {% for val, label in statuses %}
+        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <button class="button button-outline" type="submit">Filter</button>
+    {% if query or status_filter %}<a class="text-link" href="{% url 'receipt_list' %}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Receipt #</th>
+                    <th>Supplier</th>
+                    <th>PO / Invoice Ref</th>
+                    <th class="num">Lines</th>
+                    <th class="num">Units</th>
+                    <th class="num">Value</th>
+                    <th>Status</th>
+                    <th>Received</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in receipts %}
+                <tr>
+                    <td><a class="table-link mono" href="{% url 'receipt_detail' r.pk %}">{{ r.receipt_number }}</a></td>
+                    <td><a class="table-link" href="{% url 'supplier_detail' r.supplier.pk %}">{{ r.supplier.name }}</a></td>
+                    <td class="mono">{{ r.reference_number|default:"—" }}</td>
+                    <td class="num">{{ r.items.count }}</td>
+                    <td class="num"><strong>{{ r.total_quantity }}</strong></td>
+                    <td class="num">${{ r.total_cost|floatformat:2 }}</td>
+                    <td>
+                        <span class="badge badge-dot {% if r.status == 'RECEIVED' %}badge-green{% elif r.status == 'CANCELLED' %}badge-danger{% else %}badge-warn{% endif %}">
+                            {{ r.get_status_display }}
+                        </span>
+                    </td>
+                    <td>{% if r.received_at %}{{ r.received_at|date:"M j, Y · H:i" }}{% else %}<span class="muted">Draft</span>{% endif %}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <span class="empty-icon"><svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+                            <p>No stock receipts yet.</p>
+                            <a class="button button-primary button-small" href="{% url 'receipt_create' %}">+ Receive shipment</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

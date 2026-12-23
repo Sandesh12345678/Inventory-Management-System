@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ location.code }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'location_list' %}">Locations</a> <span class="sep">/</span> {{ location.code }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">{{ location.zone }}</p>
+        <div class="title-row">
+            <h1>{{ location.code }}{% if location.name %} · {{ location.name }}{% endif %}</h1>
+            {% include "inventory/partials/active_badge.html" with is_active=location.is_active %}
+        </div>
+        <p class="muted">{{ location.description|default:"Warehouse storage location." }}</p>
+    </div>
+    <div class="heading-actions">
+        <a class="button button-outline" href="{% url 'stock_transfer' %}">Transfer stock</a>
+        <a class="button button-primary" href="{% url 'location_edit' location.pk %}">Edit location</a>
+    </div>
+</div>
+
+<div class="stats-grid stats-grid-3">
+    <article class="stat-card"><span class="stat-label">Stored units</span><strong data-count-up>{{ location.total_units }}</strong><span class="stat-note">Across {{ stocks|length }} SKU(s)</span></article>
+    <article class="stat-card"><span class="stat-label">Capacity</span><strong>{% if location.capacity %}{{ location.capacity }}{% else %}∞{% endif %}</strong><span class="stat-note">Configured bin limit</span></article>
+    <article class="stat-card">
+        <span class="stat-label">Utilization</span>
+        <strong>{% if location.utilization_percent is not None %}{{ location.utilization_percent }}%{% else %}—{% endif %}</strong>
+        {% if location.utilization_percent is not None %}
+        <div class="progress-track slim stat-bar">
+            <div class="progress-fill {% if location.utilization_percent >= 90 %}danger{% elif location.utilization_percent >= 70 %}warn{% endif %}" data-progress="{{ location.utilization_percent }}"></div>
+        </div>
+        {% else %}
+        <span class="stat-note">No bin cap configured</span>
+        {% endif %}
+    </article>
+</div>
+
+<section class="panel">
+    <div class="panel-heading"><div><h2>Products stored here</h2></div></div>
+    {% if stocks %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Product</th><th>SKU</th><th class="num">Quantity</th><th>Updated</th></tr></thead>
+            <tbody>
+                {% for s in stocks %}
+                <tr>
+                    <td><a class="table-link" href="{% url 'product_detail' s.product.pk %}">{{ s.product.name }}</a></td>
+                    <td class="mono">{{ s.product.sku }}</td>
+                    <td class="num"><strong>{{ s.quantity }}</strong> {{ s.product.unit }}</td>
+                    <td>{{ s.updated_at|date:"M j, Y · H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No products currently stored at {{ location.code }}.</p></div>
+    {% endif %}
+</section>
+
+<section class="panel recent-panel">
+    <div class="panel-heading"><div><h2>Location movement history</h2></div></div>
+    {% if movements %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Type</th><th>Product</th><th>Route</th><th class="num">Qty</th><th>Ref</th><th>Date</th></tr></thead>
+            <tbody>
+                {% for m in movements %}
+                <tr>
+                    <td>{% include "inventory/partials/movement_badge.html" with movement=m %}</td>
+                    <td><a class="table-link" href="{% url 'product_detail' m.product.pk %}">{{ m.product.name }}</a></td>
+                    <td class="mono">{{ m.route_display }}</td>
+                    <td class="num"><strong>{{ m.quantity }}</strong></td>
+                    <td class="mono">{{ m.reference|default:"—" }}</td>
+                    <td>{{ m.created_at|date:"M j, Y · H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No movements involving this location yet.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

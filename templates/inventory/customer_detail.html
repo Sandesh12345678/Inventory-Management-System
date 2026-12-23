@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'customer_list' %}">Customers</a> <span class="sep">/</span> {{ customer.name }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Customer · {{ customer.code }}</p>
+        <div class="title-row">
+            <h1>{{ customer.name }}</h1>
+            {% include "inventory/partials/active_badge.html" with is_active=customer.is_active %}
+        </div>
+        <p class="muted">{{ customer.contact_person|default:"No contact person" }}{% if customer.email %} · {{ customer.email }}{% endif %}</p>
+    </div>
+    <div class="heading-actions">
+        <a class="button button-outline" href="{% url 'customer_edit' customer.pk %}">Edit customer</a>
+        <a class="button button-primary" href="{% url 'order_create' %}?customer={{ customer.pk }}">+ New dispatch order</a>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <section class="panel product-summary">
+        <dl class="details-list">
+            <div><dt>Code</dt><dd class="mono">{{ customer.code }}</dd></div>
+            <div><dt>Contact person</dt><dd>{{ customer.contact_person|default:"—" }}</dd></div>
+            <div><dt>Email</dt><dd>{{ customer.email|default:"—" }}</dd></div>
+            <div><dt>Phone</dt><dd>{{ customer.phone|default:"—" }}</dd></div>
+            <div><dt>Shipping address</dt><dd>{{ customer.shipping_address|default:"—"|linebreaksbr }}</dd></div>
+        </dl>
+        {% if customer.notes %}<div class="summary-divider"></div><p class="muted">{{ customer.notes }}</p>{% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Dispatch order history</h2></div></div>
+        {% if orders %}
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Order #</th><th>Priority</th><th>Status</th><th>Requested</th><th>Dispatched</th></tr></thead>
+                <tbody>
+                    {% for o in orders %}
+                    <tr>
+                        <td><a class="table-link mono" href="{% url 'order_detail' o.pk %}">{{ o.order_number }}</a></td>
+                        <td><span class="badge badge-dot {% if o.priority == 'URGENT' %}badge-danger{% elif o.priority == 'HIGH' %}badge-warn{% else %}badge-neutral{% endif %}">{{ o.get_priority_display }}</span></td>
+                        <td><span class="badge {% if o.status == 'DISPATCHED' %}badge-green{% elif o.status == 'APPROVED' %}badge-blue{% elif o.status == 'PACKING' %}badge-purple{% elif o.status == 'CANCELLED' %}badge-danger{% else %}badge-warn{% endif %}">{{ o.get_status_display }}</span></td>
+                        <td>{{ o.requested_date|date:"M j, Y" }}</td>
+                        <td>{% if o.dispatched_at %}{{ o.dispatched_at|date:"M j, Y" }}{% else %}—{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No dispatch orders for this customer yet.</p></div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

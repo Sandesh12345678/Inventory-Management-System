@@ -6,20 +6,117 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Stockroom{% endblock %} · Stockroom</title>
     <link rel="stylesheet" href="{% static 'inventory.css' %}">
+    <script src="{% static 'inventory.js' %}" defer></script>
 </head>
 <body>
-    <aside class="sidebar">
-        <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">S</span> Stockroom</a>
-        <p class="nav-label">WORKSPACE</p>
-        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Overview</a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}" href="{% url 'product_list' %}">Inventory</a>
-        <a class="nav-link {% if request.resolver_match.url_name == 'movement_list' %}active{% endif %}" href="{% url 'movement_list' %}">Stock movements</a>
-        <div class="sidebar-bottom">Warehouse inventory<br><span>Simple stock control</span></div>
+    {% with url_name=request.resolver_match.url_name|default:'' %}
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="{% url 'dashboard' %}">
+            <span class="brand-mark" aria-hidden="true">S</span>
+            <span>
+                Stockroom
+                <span class="brand-sub">Warehouse Console</span>
+            </span>
+        </a>
+
+        <div class="nav-group">
+            <p class="nav-label">Workspace</p>
+            <a class="nav-link {% if url_name == 'dashboard' %}active{% endif %}" {% if url_name == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Overview</span>
+            </a>
+            <a class="nav-link {% if 'product' in url_name %}active{% endif %}" {% if 'product' in url_name %}aria-current="page"{% endif %} href="{% url 'product_list' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                <span>Inventory</span>
+            </a>
+            <a class="nav-link {% if url_name == 'movement_list' or url_name == 'stock_transfer' or url_name == 'stock_adjust' %}active{% endif %}" {% if url_name == 'movement_list' or url_name == 'stock_transfer' or url_name == 'stock_adjust' %}aria-current="page"{% endif %} href="{% url 'movement_list' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16V4m0 0-4 4m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+                <span>Stock movements</span>
+            </a>
+            <a class="nav-link {% if 'location' in url_name %}active{% endif %}" {% if 'location' in url_name %}aria-current="page"{% endif %} href="{% url 'location_list' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Locations</span>
+            </a>
+        </div>
+
+        <div class="nav-group">
+            <p class="nav-label">Operations</p>
+            <a class="nav-link {% if 'receipt' in url_name %}active{% endif %}" {% if 'receipt' in url_name %}aria-current="page"{% endif %} href="{% url 'receipt_list' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                <span>Receiving (In)</span>
+            </a>
+            <a class="nav-link {% if 'order' in url_name %}active{% endif %}" {% if 'order' in url_name %}aria-current="page"{% endif %} href="{% url 'order_list' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8Z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                <span>Dispatch orders</span>
+            </a>
+            <a class="nav-link {% if 'supplier' in url_name %}active{% endif %}" {% if 'supplier' in url_name %}aria-current="page"{% endif %} href="{% url 'supplier_list' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h.01M9 13h.01M9 17h.01"/></svg>
+                <span>Suppliers</span>
+            </a>
+            <a class="nav-link {% if 'customer' in url_name %}active{% endif %}" {% if 'customer' in url_name %}aria-current="page"{% endif %} href="{% url 'customer_list' %}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Customers</span>
+            </a>
+        </div>
+
+        <div class="sidebar-bottom">
+            Warehouse Inventory
+            <div class="sidebar-tip">Press <span class="kbd">/</span> to search any page</div>
+        </div>
     </aside>
+
     <main class="main">
-        <header class="topbar"><span>Warehouse / {% block breadcrumb %}Overview{% endblock %}</span><a class="button button-primary button-small" href="{% url 'product_create' %}">+ Add product</a></header>
-        {% if messages %}<div class="messages">{% for message in messages %}<div class="message">{{ message }}</div>{% endfor %}</div>{% endif %}
-        <section class="page-content">{% block content %}{% endblock %}</section>
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="breadcrumb">
+                    <a href="{% url 'dashboard' %}">Warehouse</a>
+                    <span class="sep">/</span>
+                    <span>{% block breadcrumb %}Overview{% endblock %}</span>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <a class="button button-outline button-small hide-mobile" href="{% url 'receipt_create' %}">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/></svg>
+                    Receive
+                </a>
+                <a class="button button-outline button-small hide-mobile" href="{% url 'order_create' %}">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Dispatch
+                </a>
+                <a class="button button-primary button-small" href="{% url 'product_create' %}">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Add product
+                </a>
+            </div>
+        </header>
+
+        {% if messages %}
+        <div class="messages" aria-live="polite">
+            {% for message in messages %}
+            <div class="message {{ message.tags }}" role="alert">
+                {% if 'error' in message.tags %}
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                {% elif 'warning' in message.tags %}
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4m0 4h.01"/></svg>
+                {% else %}
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10.01-3-3"/></svg>
+                {% endif %}
+                <span class="message-text">{{ message }}</span>
+                <button class="message-close" type="button" aria-label="Dismiss notification">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <section class="page-content">
+            {% block content %}{% endblock %}
+        </section>
     </main>
+    {% endwith %}
 </body>
 </html>
